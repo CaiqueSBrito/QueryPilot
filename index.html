@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f7f9fc" />
+    <title>QueryPilot — Ask the sales ledger</title>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="#"><span class="brandmark">Q</span> QueryPilot</a
+      ><span class="local"><i></i> Local-only · SQLite</span>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="eyebrow">WORKSHEET 01 <span>·</span> SALES EXPLORER</div>
+        <h1>Ask your data<br /><em>better questions.</em></h1>
+        <p>
+          Turn a plain-language request into a reviewed query. Everything runs
+          in this browser against a small, synthetic retail ledger.
+        </p>
+      </section>
+      <section class="work">
+        <div class="ask">
+          <div class="step">01 <span>WRITE A QUESTION</span></div>
+          <label for="question">What would you like to know?</label>
+          <div class="inputline">
+            <textarea
+              id="question"
+              rows="3"
+              maxlength="240"
+              autocomplete="off"
+              aria-describedby="hint"
+            >
+Quais foram os cinco produtos mais vendidos no último trimestre?</textarea
+            ><button id="run">Run query <span>↗</span></button>
+          </div>
+          <div id="hint" class="hint">
+            English and Portuguese · No account or API key needed
+          </div>
+          <div class="examples">
+            <span>TRY</span
+            ><button data-q="Top 5 products by units sold last quarter">
+              Top sellers</button
+            ><button data-q="Monthly revenue trend this year">
+              Revenue trend</button
+            ><button data-q="Orders by region">Orders by region</button
+            ><button data-q="Show the latest 8 orders">Latest orders</button>
+          </div>
+        </div>
+        <div class="evidence">
+          <div class="step">
+            02 <span>INSPECT THE PLAN</span
+            ><span class="badge" id="status">READY</span>
+          </div>
+          <div id="plan" class="plan"></div>
+          <div class="sqlhead">
+            <span>GENERATED SQL</span><button id="copy" disabled>Copy</button>
+          </div>
+          <pre id="sql">Waiting for a question…</pre>
+        </div>
+        <div class="results">
+          <div class="resulthead">
+            <div>
+              <div class="step">03 <span>RESULTS</span></div>
+              <h2 id="result-title">Your answer appears here</h2>
+            </div>
+            <button id="export" disabled>↓ Export CSV</button>
+          </div>
+          <div id="chart" class="chart empty">
+            Run a question to inspect its result.
+          </div>
+          <div class="tablewrap">
+            <table id="table">
+              <tbody>
+                <tr>
+                  <td class="emptyrow">Data is ready in your browser.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="count" class="count"></div>
+        </div>
+      </section>
+      <aside class="note">
+        <strong>How it works</strong
+        ><span
+          >A compact Naive Bayes intent model scores curated English and PT-BR
+          examples. Slot extraction builds a typed plan; only fixed, read-only
+          SQL templates can reach the local database. Your question is never
+          SQL.</span
+        >
+      </aside>
+    </main>
+    <footer>
+      <span>QUERY PILOT / SYNTHETIC RETAIL LEDGER</span
+      ><a
+        href="https://github.com/CaiqueSBrito/QueryPilot"
+        target="_blank"
+        rel="noreferrer"
+        >View source ↗</a
+      >
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
