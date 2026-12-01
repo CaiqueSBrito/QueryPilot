@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { classify, parseQuestion } from "../src/intents.js";
 import { runQuery } from "../src/query.js";
 import { buildQuery } from "../src/query.js";
+import { validatePlan, requestPlan } from "../src/openrouter.js";
 
 test("trained intent classifier recognizes held-out English and PT-BR paraphrases", () => {
   for (const [question, intent] of [
@@ -29,7 +30,7 @@ test("unsupported, empty, oversized and SQL-shaped inputs are refused", () => {
   for (const q of [
     "",
     "Tell me a joke",
-    "x".repeat(241),
+    "x".repeat(501),
     "DROP TABLE orders",
     "SELECT * FROM orders",
     "show sales; delete rows",
@@ -44,6 +45,35 @@ test("SQL templates are read-only and bind user-controlled row limits", () => {
   assert.deepEqual(query.params, [5]);
   assert.equal(buildQuery(parseQuestion("Orders by region")).params[0], 10);
 });
+test("OpenRouter plans are strictly validated before reaching SQL templates", () => {
+  const valid = { intent: "orders_by_region", date: "last_month", limit: 25, dimension: "state" };
+  assert.deepEqual(validatePlan(valid), valid);
+  assert.throws(() => validatePlan({ ...valid, sql: "DROP TABLE orders" }));
+  for (const patch of [
+    { intent: " arbitrary_sql" },
+    { date: "tomorrow" },
+    { limit: 0 },
+    { limit: 26 },
+    { limit: 1.5 },
+    { dimension: "customer_name" },
+    { limit: "5" },
+  ]) assert.throws(() => validatePlan({ intent: "top_products", date: "all", limit: 5, dimension: "region", ...patch }));
+});
+
+test("OpenRouter request sends only the query task and question as JSON", async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  let observed;
+  globalThis.fetch = async (url, options) => {
+    observed = { url, options };
+    return { ok: true, json: async () => ({ result: { intent: "top_products" } }) };
+  };
+  assert.deepEqual(await requestPlan("https://gateway.example/plan", "top sellers"), { intent: "top_products" });
+  assert.equal(observed.options.method, "POST");
+  assert.equal(observed.options.headers["Content-Type"], "application/json");
+  assert.deepEqual(JSON.parse(observed.options.body), { task: "query", question: "top sellers" });
+});
+
 test("row limits are clamped to a bounded range", () => {
   assert.equal(parseQuestion("show 99 latest orders").limit, 25);
   assert.equal(parseQuestion("show 0 latest orders").limit, 1);
@@ -74,6 +104,11 @@ test("every supported plan executes against real SQLite WASM", async () => {
     "show the latest 5 orders",
   ]) {
     const result = runQuery(db, parseQuestion(question));
+    if (question.includes("last quarter")) assert.equal(result.rows[0].Units, 3);
+    if (question.includes("this year") && quarterStart.getUTCFullYear() !== new Date().getUTCFullYear()) {
+      assert.equal(result.rows.length, 0);
+      continue;
+    }
     assert.ok(result.rows.length, question);
     assert.ok(result.chartValue in result.rows[0], question);
   }

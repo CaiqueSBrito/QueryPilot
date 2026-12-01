@@ -9,14 +9,14 @@
   <body>
     <header class="top">
       <a class="brand" href="#"><span class="brandmark">Q</span> QueryPilot</a
-      ><span class="local"><i></i> Local-only · SQLite</span>
+      ><span class="local"><i></i>Local SQLite · OpenRouter for questions</span>
     </header>
     <main>
       <section class="intro">
         <div class="eyebrow">WORKSHEET 01 <span>·</span> SALES EXPLORER</div>
         <h1>Ask your data<br /><em>better questions.</em></h1>
         <p>
-          Turn a plain-language request into a reviewed query. Everything runs
+          Turn a plain-language request into a reviewed query. Results run
           in this browser against a small, synthetic retail ledger.
         </p>
       </section>
@@ -28,7 +28,7 @@
             <textarea
               id="question"
               rows="3"
-              maxlength="240"
+              maxlength="500"
               autocomplete="off"
               aria-describedby="hint"
             >
@@ -36,7 +36,7 @@ Quais foram os cinco produtos mais vendidos no último trimestre?</textarea
             ><button id="run">Run query <span>↗</span></button>
           </div>
           <div id="hint" class="hint">
-            English and Portuguese · No account or API key needed
+            English and Portuguese · Run query sends your question to OpenRouter
           </div>
           <div class="examples">
             <span>TRY</span
@@ -85,10 +85,7 @@ Quais foram os cinco produtos mais vendidos no último trimestre?</textarea
       <aside class="note">
         <strong>How it works</strong
         ><span
-          >A compact Naive Bayes intent model scores curated English and PT-BR
-          examples. Slot extraction builds a typed plan; only fixed, read-only
-          SQL templates can reach the local database. Your question is never
-          SQL.</span
+          >Questions use OpenRouter plan extraction when configured; the initial example runs locally. Fixed, read-only SQL templates execute against the local database after strict plan validation. Your question is never SQL.</span
         >
       </aside>
     </main>

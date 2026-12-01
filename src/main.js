@@ -2,9 +2,11 @@ import "./style.css";
 import { createDatabase } from "./database.js";
 import { parseQuestion } from "./intents.js";
 import { runQuery } from "./query.js";
+import { requestPlan, validatePlan } from "./openrouter.js";
 const $ = (s) => document.querySelector(s);
 let db,
-  currentRows = [];
+  currentRows = [],
+  requestId = 0;
 const names = {
   top_products: "Top products",
   revenue_trend: "Revenue trend",
@@ -46,35 +48,63 @@ function drawChart(rows, title, valueKey) {
     )
     .join("")}</div>`;
 }
-async function execute() {
-  const raw = $("#question").value;
+async function execute({ initial = false } = {}) {
+  const id = ++requestId;
+  const raw = $("#question").value.trim();
   const parsed = parseQuestion(raw);
-  if (parsed.error) {
+  if (parsed.error && (!import.meta.env.VITE_AI_URL || initial || parsed.blocked)) {
     currentRows = [];
+    $("#export").disabled = true;
+    $("#copy").disabled = true;
+    $("#sql").textContent = "No SQL generated.";
+    $("#result-title").textContent = "No query executed";
+    $("#chart").className = "chart empty";
+    $("#chart").textContent = "Revise your question or choose a supported example.";
     $("#table").innerHTML =
       '<tbody><tr><td class="emptyrow">No query was executed.</td></tr></tbody>';
     $("#count").textContent = "";
     $("#status").textContent = "NEEDS REVISION";
     $("#status").className = "badge warn";
     $("#plan").innerHTML = `<p class="error">${safe(parsed.error)}</p>`;
-    $("#sql").textContent = "No SQL generated.";
-    $("#copy").disabled = true;
-    $("#result-title").textContent = "No query executed";
-    $("#chart").className = "chart empty";
-    $("#chart").textContent =
-      "Revise your question or choose a supported example.";
-    $("#export").disabled = true;
     return;
   }
+  currentRows = [];
+  $("#table").innerHTML = '<tbody><tr><td class="emptyrow">Working…</td></tr></tbody>';
+  $("#count").textContent = "";
+  $("#result-title").textContent = "Query in progress";
+  $("#chart").className = "chart empty";
+  $("#chart").textContent = "Waiting for the query to finish.";
+  $("#export").disabled = true;
+  $("#copy").disabled = true;
+  $("#sql").textContent = "Validating query plan…";
   try {
+    let plan = parsed;
+    let source = "Local";
+    if (!initial && import.meta.env.VITE_AI_URL) {
+      $("#status").textContent = "SENDING TO OPENROUTER";
+      $("#plan").innerHTML = '<p>Sending your question to OpenRouter for intent and slot extraction.</p>';
+      try {
+        const candidate = await requestPlan(import.meta.env.VITE_AI_URL, raw);
+        if (id !== requestId) return;
+        plan = validatePlan(candidate);
+        source = "OpenRouter";
+      } catch {
+        if (id !== requestId) return;
+        plan = parsed;
+        source = "Local fallback · OpenRouter unavailable or invalid response";
+      }
+    }
+    if (id !== requestId) return;
+    if (plan.error || plan.intent === "unsupported") throw new Error("This question is outside the supported sales queries.");
     if (!db) db = await createDatabase();
-    const result = runQuery(db, parsed);
+    if (id !== requestId) return;
+    const result = runQuery(db, plan);
     currentRows = result.rows;
-    $("#status").textContent = `${Math.round(parsed.confidence * 100)}% MATCH`;
+    $("#status").textContent = `${source} · ${source === "Local" ? Math.round(parsed.confidence * 100) + "% MATCH" : "PLAN VALIDATED"}`;
     $("#status").className = "badge";
     $("#plan").innerHTML =
-      `<div class="chips"><span><b>Intent</b>${safe(names[parsed.intent])}</span><span><b>Date range</b>${safe(prettyDate[parsed.date])}</span>${parsed.intent === "revenue_trend" ? "" : `<span><b>Rows</b>${parsed.limit}</span>`}<span><b>Language</b>${safe(parsed.language)}</span></div>`;
-    $("#sql").textContent = result.sql.replaceAll("?", String(parsed.limit));
+      `<div class="chips"><span><b>Intent</b>${safe(names[plan.intent] || "Unsupported")}</span><span><b>Date range</b>${safe(prettyDate[plan.date])}</span>${plan.intent === "revenue_trend" ? "" : `<span><b>Rows</b>${plan.limit}</span>`}${plan.dimension ? `<span><b>Dimension</b>${safe(plan.dimension)}</span>` : ""}<span><b>Source</b>${safe(source)}</span></div>`;
+    $("#sql").textContent = result.sql.replaceAll("?", String(plan.limit));
     $("#result-title").textContent = result.title;
     drawChart(result.rows, result.title, result.chartValue);
     const table = $("#table");
@@ -85,10 +115,20 @@ async function execute() {
       table.innerHTML =
         '<tbody><tr><td class="emptyrow">No matching records.</td></tr></tbody>';
     $("#count").textContent =
-      `${result.rows.length} row${result.rows.length === 1 ? "" : "s"} · Query executed locally`;
+      `${result.rows.length} row${result.rows.length === 1 ? "" : "s"} · ${safe(source)} execution`;
     $("#export").disabled = !result.rows.length;
     $("#copy").disabled = false;
   } catch (e) {
+    if (id !== requestId) return;
+    currentRows = [];
+    $("#table").innerHTML = '<tbody><tr><td class="emptyrow">No query was executed.</td></tr></tbody>';
+    $("#count").textContent = "";
+    $("#result-title").textContent = "No query executed";
+    $("#chart").className = "chart empty";
+    $("#chart").textContent = "Revise your question or choose a supported example.";
+    $("#export").disabled = true;
+    $("#copy").disabled = true;
+    $("#sql").textContent = "No SQL generated.";
     $("#status").textContent = "ERROR";
     $("#status").className = "badge warn";
     $("#plan").innerHTML =
@@ -128,4 +168,8 @@ $("#export").addEventListener("click", () => {
 $("#copy").addEventListener("click", () =>
   navigator.clipboard?.writeText($("#sql").textContent),
 );
-execute();
+if (!import.meta.env.VITE_AI_URL) {
+  $(".local").lastChild.textContent = "Local SQLite · Offline planning";
+  $("#hint").innerHTML = 'Questions stay in this browser · <a href="https://caiquesbrito-ai.higgsfield.app/QueryPilot/">Use Gemini instead (sign in)</a>';
+}
+execute({ initial: true });

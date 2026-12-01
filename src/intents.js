@@ -86,14 +86,11 @@ export function classify(text) {
 const has = (s, pattern) => pattern.test(s);
 export function parseQuestion(raw) {
   const text = raw.trim();
-  const normalized = text
-    .toLocaleLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-  if (!text || text.length > 240)
+  if (!text || text.length > 500)
     return {
+      blocked: true,
       error: text
-        ? "Keep questions under 240 characters."
+        ? "Keep questions under 500 characters."
         : "Enter a question to begin.",
     };
   if (
@@ -103,6 +100,7 @@ export function parseQuestion(raw) {
     /\bselect\s+.+\s+from\b|\bfrom\s+\w+\s+where\b/i.test(text)
   )
     return {
+      blocked: true,
       error:
         "That request contains SQL or a write-style instruction. Ask a supported sales question instead.",
     };
@@ -113,6 +111,10 @@ export function parseQuestion(raw) {
         "I could not confidently map that to a supported sales question. Try one of the examples.",
       confidence,
     };
+  const normalized = text
+    .toLocaleLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
   let limit = 10;
   const number = normalized.match(/\b(\d{1,2})\b/);
   if (number) limit = Math.min(25, Math.max(1, Number(number[1])));

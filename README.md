@@ -1,17 +1,19 @@
 # QueryPilot
 
-QueryPilot is a browser-only natural-language worksheet for exploring a synthetic retail sales ledger. Ask in English or Brazilian Portuguese, inspect the inferred intent and date/limit slots, then review the generated read-only SQL, result table, chart, and CSV export. No login, API key, server, or upload is involved.
+QueryPilot is a browser-based natural-language worksheet for a synthetic retail sales ledger. It sends user questions to a configured OpenRouter gateway for intent and slot extraction; the browser validates the returned plan and runs only fixed read-only SQL templates locally. No provider API key is stored in this app.
 
-Live demo: https://caiquesbrito.github.io/QueryPilot/ · [Source repository](https://github.com/CaiqueSBrito/QueryPilot)
+[Try without signing in](https://caiquesbrito.github.io/QueryPilot/) · [Gemini 2.5 Flash Lite via OpenRouter](https://caiquesbrito-ai.higgsfield.app/QueryPilot/) (Higgsfield sign-in)
+
+The no-login version runs locally. In the Gemini version, run a question to request a plan; the initial example never spends tokens. The hosted demos share a quota of 100 requests per UTC day and 12 per minute.
 
 ![Demo](demo.png)
 
 ## Architecture
 
-- **Intent inference:** a compact multinomial Naive Bayes text classifier is trained at module load from curated English and PT-BR examples. It uses Laplace-smoothed token likelihoods and a confidence threshold; deterministic slot extraction identifies supported date phrases and bounded row counts. This is a small local model, not an LLM, and its vocabulary is intentionally narrow.
+- **Intent inference:** user questions are sent as JSON to the configured OpenRouter endpoint. The initial example runs locally; if the endpoint is unavailable or returns an invalid plan, supported questions fall back to the local Naive Bayes classifier and the UI labels that fallback.
 - **Query planning:** recognized intents map to fixed SQL templates. The user's text is never interpolated into SQL. Row limits use bound parameters; supported dimensions and date predicates are selected from closed allowlists. Inputs resembling SQL or write operations and low-confidence intents are refused.
-- **Data execution:** sql.js / SQLite WASM creates a synthetic in-memory ledger in the browser. The seed generator produces 96 orders, eight customers, eight products, and line items; it is illustrative data, not real business evidence. There is no persistence or network data access.
-- **Presentation:** accessible HTML controls expose plan details, SQL text, a result table, compact chart, and CSV download. Generated output is inserted as text or escaped before markup rendering.
+- **Data execution:** sql.js / SQLite WASM creates a synthetic in-memory ledger in the browser. The seed generator produces 96 orders, eight customers, eight products, and line items; it is illustrative data, not real business evidence. There is no persistence.
+- **Presentation:** plan details identify whether OpenRouter, local execution, or local fallback supplied the plan. Generated output is escaped before markup rendering. Avoid entering personal or confidential data: question text is sent to the configured endpoint.
 
 ## Supported questions
 
@@ -22,6 +24,10 @@ Live demo: https://caiquesbrito.github.io/QueryPilot/ · [Source repository](htt
 - “Quais foram os cinco produtos mais vendidos no último trimestre?”
 
 Use the on-screen example chips for one-click queries. Date ranges are relative to the current browser date; “last quarter” means the previous calendar quarter. Seeded order dates never extend into the future.
+
+## OpenRouter integration
+
+Set the full gateway URL in the GitHub Actions repository variable `VITE_AI_URL` (no path suffix is appended). The browser makes a JSON POST `{ "task": "query", "question": "..." }` and expects `{ "result": { "intent", "date", "limit", "dimension" }, "model": "...", "cost_usd": number | null }`. The app uses only the `result` plan, rejects unexpected plan fields and uses only validated slots before selecting SQL templates, and times out after about 25 seconds. A missing endpoint keeps user questions in local mode. The initial page example always runs locally. Questions are not sent when the local SQL/write refusal detects unsafe SQL-shaped requests. OpenRouter may receive and process question text; do not submit sensitive information. This demo supports only four query intents and the listed date values; it is not a general SQL interface and returned plans do not authorize arbitrary SQL.
 
 ## Run and test
 
@@ -38,4 +44,4 @@ Vite writes the static site to `dist/`; `base: './'` supports project-page paths
 
 ## Safeguards and limitations
 
-This demo only supports four predefined sales questions, a handful of date phrases, and a small curated vocabulary in English/PT-BR. Confidence can be imperfect; unsupported wording should be declined rather than guessed. The classifier is not a general-purpose language model, the dataset is synthetic and small, SQL is read-only by construction, and results must not be treated as actual sales figures. All data and computation stay in the current browser tab; reloading clears the in-memory database.
+This demo supports four predefined intents and a handful of date ranges; unsupported requests are declined. The dataset is synthetic and small, SQL is read-only by construction, and results must not be treated as actual sales figures. The synthetic data and SQL execution stay in the current browser tab; reloading clears the in-memory database. When configured, question text is sent to OpenRouter for planning.
