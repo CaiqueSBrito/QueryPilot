@@ -25,6 +25,28 @@ The no-login version runs locally. In the Gemini version, run a question to requ
 
 Use the on-screen example chips for one-click queries. Date ranges are relative to the current browser date; “last quarter” means the previous calendar quarter. Seeded order dates never extend into the future.
 
+## Measured accuracy
+
+I wrote 42 questions in English and the same 42 in Portuguese: 28 the app should answer and 14 it should refuse, per language. An answer counts only if the plan runs the same query as the label. One run on December 30, 2026.
+
+| Planner | Right query, English | Right query, Portuguese | Refused when it should | Both languages right |
+| --- | ---: | ---: | ---: | ---: |
+| Local Naive Bayes classifier | 18/28 | 12/28 | 5/28 | 12/42 |
+| Gemini 2.5 Flash Lite | 27/28 | 28/28 | 24/28 | 39/42 |
+
+**The local planner almost never refuses.** It answers "Forecast next month's revenue" with the historical revenue trend. Treat the no-login version as a demonstration of the interface, not of language understanding.
+
+**The model substitutes periods it cannot express.** Asked for best sellers in March 2019, it returned all-time best sellers, in both languages. The SQL is safe and the answer is still wrong, so check the period shown in the plan.
+
+The questions were authored for this test, and the synthetic ledger supports only four intents. The 84 model requests cost $0.0024.
+
+```sh
+npm run eval                      # recompute the table from saved responses, offline
+node evaluation/run.js --call     # new paid run; move evaluation/responses.json away first
+```
+
+[Questions](evaluation/cases.js) · [Raw responses](evaluation/responses.json) · [Every failure](evaluation/summary.json)
+
 ## OpenRouter integration
 
 Set the full gateway URL in the GitHub Actions repository variable `VITE_AI_URL` (no path suffix is appended). The browser makes a JSON POST `{ "task": "query", "question": "..." }` and expects `{ "result": { "intent", "date", "limit", "dimension" }, "model": "...", "cost_usd": number | null }`. The app uses only the `result` plan, rejects unexpected plan fields and uses only validated slots before selecting SQL templates, and times out after about 25 seconds. A missing endpoint keeps user questions in local mode. The initial page example always runs locally. Questions are not sent when the local SQL/write refusal detects unsafe SQL-shaped requests. OpenRouter may receive and process question text; do not submit sensitive information. This demo supports only four query intents and the listed date values; it is not a general SQL interface and returned plans do not authorize arbitrary SQL.
