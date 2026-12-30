@@ -3,94 +3,155 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f7f9fc" />
-    <title>QueryPilot — Ask the sales ledger</title>
+    <meta name="theme-color" content="#101313" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a2b26'/%3E%3Cpath d='M7 9h17M7 15h12M7 21h7m4-3 4 4-4 4' fill='none' stroke='%2348d7b5' stroke-width='2.5'/%3E%3C/svg%3E"
+    />
+    <title>QueryPilot — SQL workbench</title>
   </head>
   <body>
     <header class="top">
-      <a class="brand" href="#"><span class="brandmark">Q</span> QueryPilot</a
-      ><span class="local"><i></i>Local SQLite · OpenRouter for questions</span>
+      <a class="brand" href="#" aria-label="QueryPilot home">
+        <span class="brandmark" aria-hidden="true"
+          ><svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M4 5h16M4 10h10M4 15h7M17 14v5m-2.5-2.5h5"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            /></svg
+        ></span>
+        <span>QueryPilot</span>
+      </a>
+      <span class="local"
+        ><i></i>Local SQLite <span class="mode-sep">/</span>
+        <span id="planner">Offline planner</span></span
+      >
+      <a
+        class="source-link"
+        href="https://github.com/CaiqueSBrito/QueryPilot"
+        target="_blank"
+        rel="noreferrer"
+        >Source <span aria-hidden="true">↗</span></a
+      >
     </header>
     <main>
-      <section class="intro">
-        <div class="eyebrow">WORKSHEET 01 <span>·</span> SALES EXPLORER</div>
-        <h1>Ask your data<br /><em>better questions.</em></h1>
-        <p>
-          Turn a plain-language request into a reviewed query. Results run
-          in this browser against a small, synthetic retail ledger.
-        </p>
-      </section>
-      <section class="work">
+      <section class="workbench" aria-label="SQL workbench">
         <div class="ask">
-          <div class="step">01 <span>WRITE A QUESTION</span></div>
-          <label for="question">What would you like to know?</label>
+          <div class="sectionline">
+            <h1>Ask your data</h1>
+            <span class="dataset"><i></i> RETAIL LEDGER · SYNTHETIC</span>
+          </div>
+          <p class="subhead">
+            Ask about products, revenue or orders in English or Portuguese.
+          </p>
+          <label for="question">Question</label>
           <div class="inputline">
             <textarea
               id="question"
-              rows="3"
+              rows="2"
               maxlength="500"
               autocomplete="off"
               aria-describedby="hint"
             >
-Quais foram os cinco produtos mais vendidos no último trimestre?</textarea
-            ><button id="run">Run query <span>↗</span></button>
+Quais foram os cinco produtos mais vendidos no último trimestre?</textarea>
+            <button id="run">
+              <span class="play" aria-hidden="true">▶</span> Run query
+              <kbd>↵</kbd>
+            </button>
           </div>
           <div id="hint" class="hint">
-            English and Portuguese · Run query sends your question to OpenRouter
+            Running a question sends it to OpenRouter. Use sample data only.
           </div>
           <div class="examples">
-            <span>TRY</span
-            ><button data-q="Top 5 products by units sold last quarter">
-              Top sellers</button
-            ><button data-q="Monthly revenue trend this year">
-              Revenue trend</button
-            ><button data-q="Orders by region">Orders by region</button
-            ><button data-q="Show the latest 8 orders">Latest orders</button>
+            <div class="examples-label">
+              EXAMPLES <span>choose one to run</span>
+            </div>
+            <div class="example-list">
+              <button data-q="Top 5 products by units sold last quarter">
+                <span class="example-no">01</span><span>Top products</span
+                ><span class="example-detail">Units · previous quarter</span
+                ><span class="example-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button data-q="Monthly revenue trend this year">
+                <span class="example-no">02</span><span>Revenue trend</span
+                ><span class="example-detail">Monthly · this year</span
+                ><span class="example-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button data-q="Orders by region">
+                <span class="example-no">03</span><span>Orders by region</span
+                ><span class="example-detail">All dates · grouped</span
+                ><span class="example-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button data-q="Show the latest 8 orders">
+                <span class="example-no">04</span><span>Latest orders</span
+                ><span class="example-detail">8 records · newest first</span
+                ><span class="example-arrow" aria-hidden="true">↗</span>
+              </button>
+            </div>
           </div>
         </div>
-        <div class="evidence">
-          <div class="step">
-            02 <span>INSPECT THE PLAN</span
-            ><span class="badge" id="status">READY</span>
-          </div>
-          <div id="plan" class="plan"></div>
-          <div class="sqlhead">
-            <span>GENERATED SQL</span><button id="copy" disabled>Copy</button>
-          </div>
-          <pre id="sql">Waiting for a question…</pre>
-        </div>
-        <div class="results">
+        <section class="results" aria-labelledby="result-title">
           <div class="resulthead">
             <div>
-              <div class="step">03 <span>RESULTS</span></div>
-              <h2 id="result-title">Your answer appears here</h2>
+              <div class="result-kicker">
+                <span class="live-dot"></span> QUERY RESULT
+                <span class="result-divider">·</span> <span id="count"></span>
+              </div>
+              <h2 id="result-title">Preparing your first result…</h2>
             </div>
-            <button id="export" disabled>↓ Export CSV</button>
+            <button id="export" disabled>
+              Export CSV <span aria-hidden="true">↓</span>
+            </button>
           </div>
-          <div id="chart" class="chart empty">
-            Run a question to inspect its result.
+          <div id="chart" class="chart empty" aria-live="polite">
+            Loading sales data…
+          </div>
+          <div class="tabletop">
+            <span>ROWS</span
+            ><span class="table-hint">Synthetic demonstration data</span>
           </div>
           <div class="tablewrap">
             <table id="table">
               <tbody>
                 <tr>
-                  <td class="emptyrow">Data is ready in your browser.</td>
+                  <td class="emptyrow">Loading local ledger…</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div id="count" class="count"></div>
-        </div>
+        </section>
+        <section class="evidence" aria-label="Query details">
+          <div class="evidence-head">
+            <h2>Query details</h2>
+            <span class="badge" id="status">READY</span>
+          </div>
+          <div id="plan" class="plan">
+            <span class="waiting"
+              >Plan details appear after the first run.</span
+            >
+          </div>
+          <div class="sqlhead">
+            <span>SQL · READ ONLY</span
+            ><button id="copy" disabled>Copy SQL</button>
+          </div>
+          <pre id="sql">Waiting for the first query…</pre>
+        </section>
       </section>
       <aside class="note">
-        <strong>How it works</strong
-        ><span
-          >Questions use OpenRouter plan extraction when configured; the initial example runs locally. Fixed, read-only SQL templates execute against the local database after strict plan validation. Your question is never SQL.</span
+        <strong>Execution model</strong>
+        <span
+          >The first example runs offline. Each question maps to a read-only SQL
+          template. SQLite runs in this browser, so the sales data stays
+          here.</span
         >
       </aside>
     </main>
     <footer>
-      <span>QUERY PILOT / SYNTHETIC RETAIL LEDGER</span
+      <span
+        >QUERY PILOT <span class="footer-dot">/</span> LOCAL SQLITE
+        WORKBENCH</span
       ><a
         href="https://github.com/CaiqueSBrito/QueryPilot"
         target="_blank"

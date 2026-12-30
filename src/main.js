@@ -29,18 +29,17 @@ function safe(v) {
       ],
   );
 }
-function drawChart(rows, title, valueKey) {
+function drawChart(rows, key) {
   const el = $("#chart");
   if (!rows.length) {
     el.className = "chart empty";
     el.textContent = "No rows matched this question.";
     return;
   }
-  const key = valueKey;
   const vals = rows.map((r) => Number(r[key]) || 0);
   const max = Math.max(...vals, 1);
   el.className = "chart";
-  el.innerHTML = `<div class="charttitle">${safe(title)} <span>${safe(key)}</span></div><div class="bars">${rows
+  el.innerHTML = `<div class="charttitle">${safe(Object.keys(rows[0])[0])} <span>${safe(key)}</span></div><div class="bars">${rows
     .slice(0, 12)
     .map(
       (r, i) =>
@@ -52,14 +51,18 @@ async function execute({ initial = false } = {}) {
   const id = ++requestId;
   const raw = $("#question").value.trim();
   const parsed = parseQuestion(raw);
-  if (parsed.error && (!import.meta.env.VITE_AI_URL || initial || parsed.blocked)) {
+  if (
+    parsed.error &&
+    (!import.meta.env.VITE_AI_URL || initial || parsed.blocked)
+  ) {
     currentRows = [];
     $("#export").disabled = true;
     $("#copy").disabled = true;
     $("#sql").textContent = "No SQL generated.";
     $("#result-title").textContent = "No query executed";
     $("#chart").className = "chart empty";
-    $("#chart").textContent = "Revise your question or choose a supported example.";
+    $("#chart").textContent =
+      "Revise your question or choose a supported example.";
     $("#table").innerHTML =
       '<tbody><tr><td class="emptyrow">No query was executed.</td></tr></tbody>';
     $("#count").textContent = "";
@@ -69,7 +72,8 @@ async function execute({ initial = false } = {}) {
     return;
   }
   currentRows = [];
-  $("#table").innerHTML = '<tbody><tr><td class="emptyrow">Working…</td></tr></tbody>';
+  $("#table").innerHTML =
+    '<tbody><tr><td class="emptyrow">Working…</td></tr></tbody>';
   $("#count").textContent = "";
   $("#result-title").textContent = "Query in progress";
   $("#chart").className = "chart empty";
@@ -82,7 +86,8 @@ async function execute({ initial = false } = {}) {
     let source = "Local";
     if (!initial && import.meta.env.VITE_AI_URL) {
       $("#status").textContent = "SENDING TO OPENROUTER";
-      $("#plan").innerHTML = '<p>Sending your question to OpenRouter for intent and slot extraction.</p>';
+      $("#plan").innerHTML =
+        "<p>Sending your question to OpenRouter for intent and slot extraction.</p>";
       try {
         const candidate = await requestPlan(import.meta.env.VITE_AI_URL, raw);
         if (id !== requestId) return;
@@ -95,18 +100,20 @@ async function execute({ initial = false } = {}) {
       }
     }
     if (id !== requestId) return;
-    if (plan.error || plan.intent === "unsupported") throw new Error("This question is outside the supported sales queries.");
+    if (plan.error || plan.intent === "unsupported")
+      throw new Error("This question is outside the supported sales queries.");
     if (!db) db = await createDatabase();
     if (id !== requestId) return;
     const result = runQuery(db, plan);
     currentRows = result.rows;
-    $("#status").textContent = `${source} · ${source === "Local" ? Math.round(parsed.confidence * 100) + "% MATCH" : "PLAN VALIDATED"}`;
+    $("#status").textContent =
+      `${source} · ${source === "Local" ? Math.round(parsed.confidence * 100) + "% MATCH" : "PLAN VALIDATED"}`;
     $("#status").className = "badge";
     $("#plan").innerHTML =
       `<div class="chips"><span><b>Intent</b>${safe(names[plan.intent] || "Unsupported")}</span><span><b>Date range</b>${safe(prettyDate[plan.date])}</span>${plan.intent === "revenue_trend" ? "" : `<span><b>Rows</b>${plan.limit}</span>`}${plan.dimension ? `<span><b>Dimension</b>${safe(plan.dimension)}</span>` : ""}<span><b>Source</b>${safe(source)}</span></div>`;
     $("#sql").textContent = result.sql.replaceAll("?", String(plan.limit));
     $("#result-title").textContent = result.title;
-    drawChart(result.rows, result.title, result.chartValue);
+    drawChart(result.rows, result.chartValue);
     const table = $("#table");
     if (result.rows.length) {
       const cols = Object.keys(result.rows[0]);
@@ -115,17 +122,19 @@ async function execute({ initial = false } = {}) {
       table.innerHTML =
         '<tbody><tr><td class="emptyrow">No matching records.</td></tr></tbody>';
     $("#count").textContent =
-      `${result.rows.length} row${result.rows.length === 1 ? "" : "s"} · ${safe(source)} execution`;
+      `${result.rows.length} row${result.rows.length === 1 ? "" : "s"} · SQLite`;
     $("#export").disabled = !result.rows.length;
     $("#copy").disabled = false;
   } catch (e) {
     if (id !== requestId) return;
     currentRows = [];
-    $("#table").innerHTML = '<tbody><tr><td class="emptyrow">No query was executed.</td></tr></tbody>';
+    $("#table").innerHTML =
+      '<tbody><tr><td class="emptyrow">No query was executed.</td></tr></tbody>';
     $("#count").textContent = "";
     $("#result-title").textContent = "No query executed";
     $("#chart").className = "chart empty";
-    $("#chart").textContent = "Revise your question or choose a supported example.";
+    $("#chart").textContent =
+      "Revise your question or choose a supported example.";
     $("#export").disabled = true;
     $("#copy").disabled = true;
     $("#sql").textContent = "No SQL generated.";
@@ -168,8 +177,10 @@ $("#export").addEventListener("click", () => {
 $("#copy").addEventListener("click", () =>
   navigator.clipboard?.writeText($("#sql").textContent),
 );
-if (!import.meta.env.VITE_AI_URL) {
-  $(".local").lastChild.textContent = "Local SQLite · Offline planning";
-  $("#hint").innerHTML = 'Questions stay in this browser · <a href="https://caiquesbrito-ai.higgsfield.app/QueryPilot/">Use Gemini instead (sign in)</a>';
+if (import.meta.env.VITE_AI_URL) {
+  $("#planner").textContent = "Gemini planner";
+} else {
+  $("#hint").innerHTML =
+    'Questions stay in this browser · <a href="https://caiquesbrito-ai.higgsfield.app/QueryPilot/">Use Gemini instead (sign in)</a>';
 }
 execute({ initial: true });
